@@ -1,6 +1,6 @@
 #ifndef BRANCH_BIMODALP_H
 #define BRANCH_BIMODALP_H
-// Parameterised bimodal: 2^BP_LOGSIZE two-bit counters (env var BP_LOGSIZE, default 14).
+// Parameterised bimodal: 2^BP_LOGSIZE two-bit counters (env var BP_LOGSIZE, default 14). Trains on every branch.
 #include <cstdint>
 #include <vector>
 #include "address.h"

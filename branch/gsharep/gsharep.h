@@ -1,7 +1,7 @@
 #ifndef BRANCH_GSHAREP_H
 #define BRANCH_GSHAREP_H
 // Parameterised gshare: 2^GS_LOGSIZE two-bit counters, GS_HIST bits of global history
-// (env vars GS_LOGSIZE default 14, GS_HIST default = GS_LOGSIZE).
+// (env vars GS_LOGSIZE default 14, GS_HIST default = GS_LOGSIZE). Trains on every branch.
 #include <cstdint>
 #include <vector>
 #include "address.h"

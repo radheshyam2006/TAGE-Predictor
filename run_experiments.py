@@ -4,10 +4,12 @@
   python3 run_experiments.py --champsim ~/ChampSim/bin --traces ~/traces \
         --warmup 5000000 --sim 20000000 --exp E1,E2,E3 --jobs 6 --out results/results.csv
 
-Experiments:  E0 = check against the original version's 8 variants | E1 = equal-storage comparison, 4-64 KB |
+Experiments:  E0 = the original version's 8 TAGE variants (its TAGE rows must match original_version/results_p15.csv; the bimodal/gshare
+              rows of E0 use the current baselines and are not comparable) | E1 = equal-storage comparison, 4-64 KB |
               E2 = number of tagged tables | E3 = longest / shortest history length.
 Binaries expected in --champsim: champsim_bimodalp, champsim_gsharep, champsim_tage (built by setup.sh).
-One process per run; results are appended to the CSV, so an interrupted sweep resumes where it stopped.
+One process per run; results are appended to the CSV, so an interrupted sweep resumes where it stopped (rows already in the output
+file are skipped, so use a fresh --out file to rerun something). --predictors bimodal,gshare restricts a sweep to those predictors.
 Storage counts only the predictor tables (counters + tags + u bits); history registers are excluded for all predictors.
 """
 import argparse, csv, glob, itertools, json, math, os, re, subprocess, sys
@@ -87,13 +89,14 @@ def main():
     ap.add_argument('--warmup', type=int, default=20_000_000); ap.add_argument('--sim', type=int, default=100_000_000)
     ap.add_argument('--out', default='results/results.csv'); ap.add_argument('--exp', default='E1,E2,E3')
     ap.add_argument('--budgets', default='4,8,16,32,64'); ap.add_argument('--main-kb', type=int, default=16)
+    ap.add_argument('--predictors', default='bimodal,gshare,tage', help='comma list; run only these predictors (e.g. bimodal,gshare)')
     ap.add_argument('--jobs', type=int, default=os.cpu_count()); ap.add_argument('--tag', default='', help='label stored in CSV (e.g. synthetic)')
     a = ap.parse_args()
     binmap = {'bimodal': 'champsim_bimodalp', 'gshare': 'champsim_gsharep', 'tage': 'champsim_tage'}
     bindir = os.path.expanduser(a.champsim)
     traces = sorted(glob.glob(os.path.join(os.path.expanduser(a.traces), '*.champsimtrace*')) + glob.glob(os.path.join(os.path.expanduser(a.traces), '*.trace*')))
     if not traces: sys.exit('no traces found in ' + a.traces)
-    jobs = build_jobs(a.exp.split(','), [int(x) for x in a.budgets.split(',')], a.main_kb)
+    jobs = [j for j in build_jobs(a.exp.split(','), [int(x) for x in a.budgets.split(',')], a.main_kb) if j[1] in a.predictors.split(',')]
     done = set()
     if os.path.exists(a.out):
         for r in csv.DictReader(open(a.out)): done.add((r['exp'], r['predictor'], r['label'], r['budget_kb'], r['trace']))

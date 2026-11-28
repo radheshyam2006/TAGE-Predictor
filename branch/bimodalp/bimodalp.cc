@@ -1,6 +1,5 @@
 #include "bimodalp.h"
 #include <cstdlib>
-#include "instruction.h"
 
 void bimodalp::init()
 {
@@ -18,10 +17,11 @@ bool bimodalp::predict_branch(champsim::address ip)
   if (!inited) init();
   return table[index(ip)] >= 2;
 }
-void bimodalp::last_branch_result(champsim::address ip, champsim::address, bool taken, uint8_t branch_type)
+// Training policy: every branch passed to last_branch_result updates its counter, whatever its type.
+// This is the same policy as TAGE and ChampSim's built-in predictors.
+void bimodalp::last_branch_result(champsim::address ip, champsim::address, bool taken, uint8_t)
 {
   if (!inited) init();
-  if (branch_type != static_cast<uint8_t>(BRANCH_CONDITIONAL)) return; // train on conditional branches only
   auto& c = table[index(ip)];
   if (taken && c < 3) ++c;
   if (!taken && c > 0) --c;

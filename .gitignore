@@ -2,3 +2,4 @@ traces/
 ChampSim/
 *.log
 a.txt
+__pycache__/

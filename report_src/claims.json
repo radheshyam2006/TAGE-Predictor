@@ -1,0 +1,127 @@
+{
+ "mode": "pending",
+ "metric": "ChampSim overall branch MPKI",
+ "e1_rows": [
+  [
+   "4 KB",
+   "pending",
+   "pending",
+   "8.11",
+   "pending",
+   "pending",
+   "1.340"
+  ],
+  [
+   "8 KB",
+   "pending",
+   "pending",
+   "6.79",
+   "pending",
+   "pending",
+   "1.379"
+  ],
+  [
+   "16 KB",
+   "pending",
+   "pending",
+   "5.87",
+   "pending",
+   "pending",
+   "1.410"
+  ],
+  [
+   "32 KB",
+   "pending",
+   "pending",
+   "5.20",
+   "pending",
+   "pending",
+   "1.437"
+  ],
+  [
+   "64 KB",
+   "pending",
+   "pending",
+   "4.74",
+   "pending",
+   "pending",
+   "1.458"
+  ]
+ ],
+ "e1_lead": "PENDING: bimodal and gshare were changed to train on every branch (like TAGE); their 30 E1 runs must be repeated (see README) before any comparison with them can be reported. Table 1 therefore shows only TAGE (Table 1, Fig. 1; averages over the three traces).",
+ "e1_detail": "TAGE results (E1): ChampSim overall branch MPKI falls from 8.11 at 4 KB to 4.74 at 64 KB on average, and IPC rises from 1.340 to 1.458. Comparisons with bimodal and gshare (relative reduction, storage saved, gap trend, IPC gain) are pending the baseline rerun.",
+ "conc1": "The comparison of TAGE with bimodal and gshare at equal storage is pending the rerun of the 30 baseline runs (the baselines now train on every branch, like TAGE).",
+ "baseline_note": "PENDING: bimodal and gshare were changed to train on every branch (like TAGE); their 30 E1 runs must be repeated (see README) before any comparison with them can be reported.",
+ "t2": {
+  "perlbench": [
+   "8.786",
+   "5.497",
+   "4.841",
+   "4.685",
+   "4.783",
+   "5.886",
+   "5.025",
+   "4.685",
+   "4.702",
+   "4.809",
+   "4.729",
+   "4.685",
+   "4.713",
+   "4.897"
+  ],
+  "gcc": [
+   "0.456",
+   "0.199",
+   "0.167",
+   "0.158",
+   "0.162",
+   "0.233",
+   "0.167",
+   "0.158",
+   "0.158",
+   "0.166",
+   "0.179",
+   "0.158",
+   "0.159",
+   "0.166"
+  ],
+  "gobmk": [
+   "19.39",
+   "17.42",
+   "14.59",
+   "12.78",
+   "12.91",
+   "12.63",
+   "11.91",
+   "12.78",
+   "13.82",
+   "14.78",
+   "13.51",
+   "12.78",
+   "12.52",
+   "14.50"
+  ],
+  "avg": [
+   "9.54",
+   "7.71",
+   "6.53",
+   "5.87",
+   "5.95",
+   "6.25",
+   "5.70",
+   "5.87",
+   "6.23",
+   "6.58",
+   "6.14",
+   "5.87",
+   "5.80",
+   "6.52"
+  ]
+ },
+ "kb_full": "16",
+ "kb_uneq": "12.5",
+ "p_e2": "At equal storage (16 KB) MPKI is lower with more tables on all three traces (1, 2 and 4 tables: average 9.54, 7.71 and 5.87; 19% fewer mispredictions from 1 to 2 tables and 24% from 2 to 4). The 1-table predictor has only a 5-branch history, so that first step mixes table count with history reach. The 3- and 6-table runs use 12.5 KB, so they are not equal-storage comparisons: 6 tables (12.5 KB, average 5.95) did not improve on 4 tables (16 KB, 5.87), and we cannot say whether more than 4 tables help at equal storage. Average IPC rose from 1.297 with 1 table to 1.350 with 2 and 1.410 with 4 (3 tables: 1.386; 6 tables: 1.407), following the MPKI trend.",
+ "p_e3": "For history lengths (Fig. 2b, 2c) the default 5 to 130 is the best or within 1% of the best on perlbench and gcc, while gobmk does best with a longest length of 60 and a shortest length of 10. A longest length of 600 and a shortest length of 20 are worse than the default on all three traces. Relative to the default, a longest length of 20 changes MPKI by +26% on perlbench, +48% on gcc and -1% on gobmk. The best settings improve the average by only 1 to 3% over the default. Average IPC varied by only 2.4% across longest lengths (1.385 at 600, 1.418 at 60) and 1.8% across shortest lengths (1.388 at 20, 1.413 at 10), much less than MPKI (16% and 12%).",
+ "conc2": "Adding tagged tables lowered MPKI at equal storage on all three traces (1, 2 and 4 tables at 16 KB); the 6-table run (12.5 KB) did not improve on 4 tables (16 KB), and since their storage differs it does not show whether more tables help at equal storage. The default geometric series 5 to 130 was a robust choice, but the best lengths depend on the program (gobmk preferred shorter ones).",
+ "cap_t2": "Table 2. ChampSim overall branch MPKI per trace (16 KB; default is 4 tables, lengths 5 to 130). Runs with 3 and 6 tables use 12.5 KB; the others use 16 KB."
+}

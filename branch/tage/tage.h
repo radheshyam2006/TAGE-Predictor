@@ -29,6 +29,9 @@
 #endif
 
 struct tage : champsim::modules::branch_predictor {
+  // Deliberate simplification: an untouched entry starts as {tag 0, ctr 0, u 0}, and there is no valid bit.
+  // A computed tag of 0 therefore matches a never-allocated entry and gives it a (weakly taken) prediction before
+  // any allocation. The effect on MPKI is not measured. Entry format and storage accounting are unchanged.
   struct entry {
     uint16_t tag = 0;
     int8_t ctr = 0; // 3-bit signed: -4..3, taken if >=0

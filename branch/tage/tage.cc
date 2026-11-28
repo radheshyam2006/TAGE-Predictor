@@ -28,7 +28,7 @@ tage::tage(O3_CPU* cpu) : champsim::modules::branch_predictor(cpu)
   HL.resize(static_cast<std::size_t>(NT));
 
   base.assign(std::size_t{1} << LOGBASE, 2);
-  T.assign(static_cast<std::size_t>(NT), std::vector<entry>(std::size_t{1} << LOGSZ));
+  T.assign(static_cast<std::size_t>(NT), std::vector<entry>(std::size_t{1} << LOGSZ)); // all tags start at 0, see the note on struct entry
   fidx.resize(static_cast<std::size_t>(NT)); ftag1.resize(static_cast<std::size_t>(NT)); ftag2.resize(static_cast<std::size_t>(NT));
   for (int i = 0; i < NT; i++) {
     auto k = static_cast<std::size_t>(i);

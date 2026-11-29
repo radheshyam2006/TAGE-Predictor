@@ -2,25 +2,22 @@
 import pandas as pd, matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 d = pd.read_csv('results/results.csv', keep_default_na=False)
-METRIC = 'ChampSim overall branch MPKI'; MARK = 'all-branch-training'
+METRIC = 'ChampSim overall branch MPKI'
 d['trace'] = d.trace.str.split('-').str[0].str.replace(r'^\d+\.', '', regex=True)
 TR = ['perlbench', 'gcc', 'gobmk']; COL = {'bimodal': 'tab:gray', 'gshare': 'tab:blue', 'tage': 'tab:red'}
 LAB = {'bimodal': 'bimodal', 'gshare': 'gshare', 'tage': 'TAGE (4 tables)'}
 
 # Fig 1: storage budget, MPKI (top) and IPC (bottom) per trace
 e1 = d[d.exp == 'E1']
-_b = e1[e1.predictor.isin(['bimodal', 'gshare'])]
-FINAL = len(_b) == 30 and (_b.tag == MARK).all()   # baselines rerun after they were changed to train on every branch?
 fig, ax = plt.subplots(2, 3, figsize=(11, 6))
 for j, tr in enumerate(TR):
-    for p in (['bimodal', 'gshare', 'tage'] if FINAL else ['tage']):
+    for p in ['bimodal', 'gshare', 'tage']:
         g = e1[(e1.trace == tr) & (e1.predictor == p)].sort_values('budget_kb')
         ax[0, j].plot(g.budget_kb, g.mpki, 'o-', color=COL[p], label=LAB[p]); ax[1, j].plot(g.budget_kb, g.ipc, 'o-', color=COL[p])
     ax[0, j].set_title(tr); ax[0, j].set_ylabel(METRIC + ' (lower = better)' if j == 0 else ''); ax[1, j].set_ylabel('IPC (higher = better)' if j == 0 else '')
     for i in (0, 1): ax[i, j].set_xscale('log', base=2); ax[i, j].set_xticks([4, 8, 16, 32, 64]); ax[i, j].set_xticklabels([4, 8, 16, 32, 64]); ax[i, j].grid(alpha=.3)
     ax[1, j].set_xlabel('Predictor storage (KB)')
-    if not FINAL: ax[0, j].text(0.5, 0.95, 'bimodal, gshare: rerun pending', transform=ax[0, j].transAxes, ha='center', va='top', color='firebrick')
-ax[0, 0].legend(fontsize=8); fig.suptitle('Fig 1: bimodal vs gshare vs TAGE at equal storage' if FINAL else 'Fig 1: TAGE at equal storage (baseline rerun pending)'); plt.tight_layout(); plt.savefig('results/figures/fig1_storage.png', dpi=160); plt.close()
+ax[0, 0].legend(fontsize=8); fig.suptitle('Fig 1: bimodal vs gshare vs TAGE at equal storage'); plt.tight_layout(); plt.savefig('results/figures/fig1_storage.png', dpi=160); plt.close()
 
 # Fig 2: number of tagged tables (16 KB total)
 e2 = d[d.exp == 'E2']; e2 = e2.assign(nt=e2.label.str.replace('nt=', '').astype(int))

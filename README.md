@@ -29,7 +29,7 @@ version picks the first eligible table and halves all `u` counters every 2^18 up
 
 **Zero-tag initialization (deliberate simplification).** An untouched entry starts as tag 0, counter 0, `u` 0 and there is no
 valid bit, so a computed tag of 0 can match an entry that was never allocated. We kept this to preserve the entry format
-and the storage accounting (so earlier TAGE runs stay valid). Its effect on MPKI has not been measured.
+and the storage accounting. Its effect on MPKI has not been measured.
 
 **Training policy (all three predictors).** Every branch passed to `last_branch_result` trains the predictor, whatever its type,
 as in ChampSim's built-in predictors. Bimodal updates its counter. gshare updates the counter selected with the *old*
@@ -45,13 +45,12 @@ All parameters are set by environment variables (`TAGE_NT`, `TAGE_LENS`, `TAGE_L
 ```
 branch/tage, bimodalp, gsharep   the three predictors (copied into ChampSim by setup.sh)
 setup.sh                         installs them into ChampSim and builds champsim_tage / _bimodalp / _gsharep
-run_experiments.py               runs the experiments, writes a CSV (resumable; skips rows already in the output file)
-merge_baseline_rerun.py          replaces ONLY the E1 bimodal/gshare rows of results/results.csv after a rerun
+run_experiments.py               runs experiments E1-E3 and writes a CSV (resumable)
 make_figures.py                  draws results/figures/*.png from results/results.csv
-report_src/                      make_report.py (all numbers/claims/figures from the CSV, README results block),
-                                 build_report.js (builds TAGE_report.docx)
-results/results.csv              all results; results/archive/ holds superseded rows
-original_version/                the first version of this project, kept unchanged for reference
+report_src/                      make_report.py (every number, claim and figure of the report and of the results
+                                 section below, computed from the CSV) and build_report.js (builds TAGE_report.docx)
+results/results.csv              all results (84 runs: E1, E2, E3); results/figures/ holds the plots
+TAGE_report.docx, .pdf           the 3-page report
 ```
 
 ## 3. Build and run (Linux / WSL, fresh checkout)
@@ -66,58 +65,50 @@ cd ~/TAGE-Predictor && bash setup.sh ~/ChampSim      # builds the three binaries
 Traces (put them in `~/traces`): 400.perlbench-41B, 403.gcc-16B, 445.gobmk-17B from
 `https://dpc3.compas.cs.stonybrook.edu/champsim-traces/speccpu/`.
 ```bash
-# reproduce all results into a NEW file (the runner skips rows that already exist in its output file)
+# E1 (bimodal, gshare, TAGE at 4-64 KB), E2 (number of tables), E3 (history lengths): 84 runs into a NEW file
 python3 run_experiments.py --champsim ~/ChampSim/bin --traces ~/traces --warmup 5000000 --sim 20000000 \
         --exp E1,E2,E3 --jobs 6 --out results/my_results.csv
+# regenerate figures, the results section below and the report from results/results.csv
+python3 make_figures.py && python3 report_src/make_report.py && (cd report_src && npm install docx && node build_report.js)
 ```
-**Rerun of the baselines only (30 runs: bimodal and gshare x 3 traces x 4/8/16/32/64 KB), then merge:**
-```bash
-python3 run_experiments.py --champsim ~/ChampSim/bin --traces ~/traces --warmup 5000000 --sim 20000000 \
-        --exp E1 --predictors bimodal,gshare --tag all-branch-training --jobs 6 --out results/e1_baselines_rerun.csv
-python3 merge_baseline_rerun.py --new results/e1_baselines_rerun.csv --main results/results.csv
-python3 make_figures.py && python3 report_src/make_report.py && (cd report_src && node build_report.js)
-```
-The merge refuses unless all 30 runs are present, once each, with the expected warmup/simulation length; it archives the
-old rows in `results/archive/` and leaves every other row (TAGE, E0, E2, E3) untouched.
-`build_report.js` needs the `docx` package (run `npm install docx` once inside `report_src/`); export the PDF from Word or LibreOffice.
+The runner skips rows already present in its output file, so use a new `--out` file to repeat runs.
+Export the PDF of the report from Word or LibreOffice.
 
 ## 4. Results
 <!-- RESULTS:BEGIN -->
 Setup: 5M warmup + 20M measured instructions per run, mispredict penalty 15 cycles, each setting run once. Metric: **ChampSim overall branch MPKI** (mispredictions of all branch types per 1000 instructions, as printed by ChampSim). Storage counts only the predictor tables (counters, tags, `u`).
 
-> **PENDING: bimodal and gshare were changed to train on every branch (like TAGE); their 30 E1 runs must be repeated (see README) before any comparison with them can be reported.**
-
 ### E1: equal storage (average over the three traces)
 
 | Storage | bimodal MPKI | gshare MPKI | TAGE MPKI | bimodal IPC | gshare IPC | TAGE IPC |
 |---|---|---|---|---|---|---|
-| 4 KB | pending | pending | 8.11 | pending | pending | 1.340 |
-| 8 KB | pending | pending | 6.79 | pending | pending | 1.379 |
-| 16 KB | pending | pending | 5.87 | pending | pending | 1.410 |
-| 32 KB | pending | pending | 5.20 | pending | pending | 1.437 |
-| 64 KB | pending | pending | 4.74 | pending | pending | 1.458 |
+| 4 KB | 12.20 | 11.74 | 8.11 | 1.235 | 1.257 | 1.340 |
+| 8 KB | 11.96 | 9.96 | 6.79 | 1.240 | 1.295 | 1.379 |
+| 16 KB | 11.95 | 8.73 | 5.87 | 1.238 | 1.326 | 1.410 |
+| 32 KB | 11.85 | 7.76 | 5.20 | 1.241 | 1.353 | 1.437 |
+| 64 KB | 11.85 | 7.08 | 4.74 | 1.241 | 1.374 | 1.458 |
 
 Per trace:
 
 | Trace | Storage | bimodal | gshare | TAGE |
 |---|---|---|---|---|
-| perlbench | 4 KB | pending | pending | **5.759** |
-| perlbench | 8 KB | pending | pending | **4.993** |
-| perlbench | 16 KB | pending | pending | **4.685** |
-| perlbench | 32 KB | pending | pending | **4.551** |
-| perlbench | 64 KB | pending | pending | **4.473** |
-| gcc | 4 KB | pending | pending | **0.188** |
-| gcc | 8 KB | pending | pending | **0.164** |
-| gcc | 16 KB | pending | pending | **0.158** |
-| gcc | 32 KB | pending | pending | **0.156** |
-| gcc | 64 KB | pending | pending | **0.155** |
-| gobmk | 4 KB | pending | pending | **18.370** |
-| gobmk | 8 KB | pending | pending | **15.200** |
-| gobmk | 16 KB | pending | pending | **12.780** |
-| gobmk | 32 KB | pending | pending | **10.900** |
-| gobmk | 64 KB | pending | pending | **9.587** |
+| perlbench | 4 KB | 10.620 | 9.874 | **5.759** |
+| perlbench | 8 KB | 10.620 | 8.634 | **4.993** |
+| perlbench | 16 KB | 10.500 | 7.775 | **4.685** |
+| perlbench | 32 KB | 10.310 | 7.234 | **4.551** |
+| perlbench | 64 KB | 10.300 | 6.812 | **4.473** |
+| gcc | 4 KB | 0.654 | 0.415 | **0.188** |
+| gcc | 8 KB | 0.652 | 0.355 | **0.164** |
+| gcc | 16 KB | 0.692 | 0.303 | **0.158** |
+| gcc | 32 KB | 0.651 | 0.279 | **0.156** |
+| gcc | 64 KB | 0.650 | 0.264 | **0.155** |
+| gobmk | 4 KB | 25.330 | 24.930 | **18.370** |
+| gobmk | 8 KB | 24.610 | 20.900 | **15.200** |
+| gobmk | 16 KB | 24.650 | 18.120 | **12.780** |
+| gobmk | 32 KB | 24.590 | 15.780 | **10.900** |
+| gobmk | 64 KB | 24.600 | 14.150 | **9.587** |
 
-TAGE results (E1): ChampSim overall branch MPKI falls from 8.11 at 4 KB to 4.74 at 64 KB on average, and IPC rises from 1.340 to 1.458. Comparisons with bimodal and gshare (relative reduction, storage saved, gap trend, IPC gain) are pending the baseline rerun.
+TAGE has 34 to 42% fewer mispredictions than gshare on perlbench, 41 to 55% fewer on gcc and 26 to 32% fewer on gobmk. It also reaches a given accuracy with less storage: at 4 KB it beats gshare at 64 KB on perlbench (5.76 against 6.81 MPKI) and gcc (0.188 against 0.264 MPKI), and on gobmk (12.78 against 14.15 MPKI) 16 KB is enough. The gap to gshare grows with size on gobmk and shrinks on perlbench and gcc (gap = percent fewer mispredictions at 4 KB against 64 KB). Bimodal barely improves with size because it has no history. gcc is easy for every predictor (at most 0.69 MPKI), so its IPC hardly moves (2.17 to 2.25); gobmk shows the largest IPC gain, 1.288 for TAGE at 64 KB against 1.102 for gshare and 0.822 for bimodal.
 
 ### E2/E3: tables and history lengths (TAGE, MPKI per trace)
 
@@ -144,19 +135,19 @@ For history lengths (Fig. 2b, 2c) the default 5 to 130 is the best or within 1% 
 <!-- RESULTS:END -->
 
 ## 5. Checks done
-- With default settings the runtime-configurable TAGE gives results identical to the original version: all 24 TAGE rows
-  (8 variants x 3 traces, experiment E0) match `original_version/results_p15.csv`. The 6 bimodal/gshare rows of E0 were made
-  with the earlier conditional-only baselines and are not used in any claim.
+- With default settings the runtime-configurable TAGE gives results identical to the first version of this project (kept in the
+  git history): all 24 TAGE runs of that version (8 variants x 3 traces) were reproduced exactly (the `E0_replicate` rows of
+  commit `e2b2014`).
 - The storage counter in the code reports 73,728 bits (9 KB) for the default configuration, matching the hand estimate.
 - The same TAGE configuration (4 tables, 5/15/44/130, 16 KB) gives the same MPKI in E1, E2 and E3.
 
 ## 6. Limitations
 - Three SPEC CPU2006 integer traces, 20M measured instructions each, one run per setting: differences of a few percent should not be ranked.
-- bimodal and gshare are our own size-adjustable versions: they train like TAGE and ChampSim's built-ins but hash the index differently, so their numbers differ from the built-in ones in `original_version/`.
+- bimodal and gshare are our own size-adjustable versions: they train like TAGE and ChampSim's built-ins but hash the index differently, so their numbers differ from the built-in ones.
 - Storage excludes history registers. Power-of-two sizing leaves the 3- and 6-table runs of E2 at 12.5 KB of the 16 KB.
 - No experiments were run on tag width or the update policy; zero-tag initialization is unmeasured.
-- IPC depends on the mispredict penalty (15 here; `original_version/` also has runs with 1).
+- IPC depends on the mispredict penalty (15 here).
 
 ## 7. Credits
-The first version (predictor, 8-variant experiments, plots) is in `original_version/`. The current version adds runtime-configurable
-parameters, equal-storage baselines and the experiments in section 4.
+The first version of the predictor and its first experiments were written by radheshyam2006 (see the git history). The current
+version adds runtime-configurable parameters, equal-storage baselines and experiments E1-E3.

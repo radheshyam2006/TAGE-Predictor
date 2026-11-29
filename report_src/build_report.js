@@ -1,7 +1,6 @@
 const fs = require('fs');
 const { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, ImageRun, AlignmentType, WidthType, ShadingType, BorderStyle, VerticalAlign } = require('docx');
 const C = JSON.parse(fs.readFileSync('claims.json', 'utf8'));
-const PENDING = C.mode === 'pending';
 const FONT = 'Arial', SZ = 19;              // 9.5 pt body
 const W = 9864;                             // A4 content width in DXA (1.8 cm margins)
 
@@ -65,18 +64,18 @@ const body = [
   P([t('The predictor uses ChampSim\'s interface: '), t('predict_branch', { italics: true }), t(' looks up the tables and '), t('last_branch_result', { italics: true }), t(' updates them with the real outcome. The default has a base table of 8192 2-bit counters and 4 tagged tables of 1024 entries; an entry is a 9-bit tag, a 3-bit signed counter and a 2-bit useful counter (14 bits). The history lengths are 5, 15, 44, 130. A table is indexed by the PC XOR a fold of the global history, and the tag is the PC XOR two folds of it, so a 130-bit history fits a 10-bit index; the folds are updated incrementally.')]),
   P('The longest-history table whose tag matches is the provider, and the base table answers when none matches. On update, the provider\'s counter (or the base counter) moves toward the outcome; its u counter rises when it was right and the alternate wrong, and falls in the opposite case. On a misprediction, the first longer-history table whose entry has u = 0 gets a new entry (weak counter, u = 0); if none is free, the u counters of the candidates are decremented. All u counters are halved every 2^18 updates. The 2006 paper (Section 3.2.2) instead favors the shorter of two eligible tables probabilistically (twice as likely) and alternately clears the most- and least-significant columns of the u bits every 256K branches, whereas our simplified version picks the first eligible table and halves the u counters every 2^18 updates. We did not implement USE_ALT_ON_NA, multi-entry allocation, path history or the side predictors.'),
   P('Zero-tag initialization is a deliberate simplification: an untouched entry starts with tag 0 and there is no valid bit, so a computed tag of 0 can match an entry that was never allocated. This keeps the entry format and the storage accounting unchanged; its effect on MPKI was not measured.'),
-  P('All parameters (tables, history lengths, table sizes, tag width) are set by environment variables, so one binary runs every experiment. This extends the team\'s first version and gives identical results to it at default settings: all 24 TAGE runs of its experiments were reproduced exactly.'),
+  P('All parameters (tables, history lengths, table sizes, tag width) are set by environment variables, so one binary runs every experiment. This extends the team\'s first version (kept in the repository history) and gives identical results to it at default settings: all 24 TAGE runs of its experiments were reproduced exactly.'),
   P([B('Equal storage and training policy. '), t('All three predictors train on every branch passed to the predictor, whatever its type, as ChampSim\'s built-in predictors do; gshare updates its counter with the old history and then shifts the outcome into the history exactly once. Storage counts the predictor tables only (counters, tags, u bits; history registers are excluded for every predictor). Bimodal and gshare use 2^n 2-bit counters, gshare with an n-bit history. For a given budget TAGE gets about 1/8 in the base table (as in the paper\'s Table 2) and the rest is split evenly over the tagged tables, with sizes rounded down to a power of two (16 KB gives an 8192-entry base and four 2048-entry tables; the default configuration is 9 KB).')]),
 
   H('4. Experimental setup'),
   P([t('We used ChampSim commit '), t('5f0be14a12f81baec35583dd4721afa654e93981', { italics: true }), t(' and three SPEC CPU2006 integer traces from the DPC-3 set: 400.perlbench-41B, 403.gcc-16B and 445.gobmk-17B. Each run uses 5 million warmup and 20 million measured instructions, with ChampSim\'s default core except a mispredict penalty of 15 cycles (the default of 1 hides most of the cost of a misprediction). The metric is the ChampSim overall branch MPKI. Each setting was run once, and averages are arithmetic means over the three traces. '), B('E1: '), t('bimodal, gshare and TAGE (4 tagged tables) at 4, 8, 16, 32 and 64 KB. '), B('E2: '), t('1, 2, 3, 4 and 6 tagged tables at a 16 KB budget, lengths spread geometrically from 5 to 130. '), B('E3: '), t('at 4 tables and 16 KB, longest length 20, 60, 130, 300 or 600 (shortest 5) and shortest length 2, 10 or 20 (longest 130). Table sizes are powers of two, so the 3- and 6-table runs of E2 use ' + C.kb_uneq + ' KB of the ' + C.kb_full + ' KB, while the 1-, 2- and 4-table runs use all ' + C.kb_full + ' KB.')]),
 
   H('5. Results'),
-  P(PENDING ? [B(C.e1_lead)] : [B('Equal storage (E1). '), t(C.e1_lead)], { keepNext: true }),
+  P([B('Equal storage (E1). '), t(C.e1_lead)], { keepNext: true }),
   e1,
-  cap('Table 1. Average ChampSim overall branch MPKI (lower is better) and IPC (higher is better) at equal storage.' + (PENDING ? ' Baseline columns pending the rerun.' : '')),
+  cap('Table 1. Average ChampSim overall branch MPKI (lower is better) and IPC (higher is better) at equal storage.'),
   img('fig1.png', 640, 213),
-  cap('Figure 1. ChampSim overall branch MPKI against predictor storage for each trace.' + (PENDING ? ' Baselines pending the rerun.' : '')),
+  cap('Figure 1. ChampSim overall branch MPKI against predictor storage for each trace.'),
   P(C.e1_detail),
   P([B('Number of tables (E2) and history lengths (E3). '), t(C.p_e2)], { keepNext: true }),
   P(C.p_e3, { keepNext: true }),
@@ -86,8 +85,8 @@ const body = [
   cap('Figure 2. Overall branch MPKI relative to the default configuration (1.0): (a) number of tagged tables (hollow markers: 3 and 6 tables use ' + C.kb_uneq + ' KB, the others ' + C.kb_full + ' KB), (b) longest and (c) shortest history length.'),
 
   H('6. Conclusions and limitations'),
-  P(C.conc1 + ' ' + C.conc2 + (PENDING ? '' : ' The direction of these results agrees with the papers: TAGE beats single-history predictors at equal storage and benefits from several tables with different history lengths.')),
-  P([I('Limitations. '), t('We used three SPEC integer traces of 20 million measured instructions and ran each setting once, so differences of a few percent should not be ranked. Our bimodal and gshare are size-adjustable versions written for this study; they train on every branch like TAGE and ChampSim\'s built-ins but hash the index differently, so their numbers differ from the built-in ones. Storage excludes the history registers, and power-of-two sizes leave the 3- and 6-table runs at ' + C.kb_uneq + ' KB. Our TAGE omits USE_ALT_ON_NA, multi-entry allocation, path history and the side predictors, and we ran no experiments on tag width, the update policy or zero-tag initialization, so what Section 2 says about the first three comes from the papers. IPC depends on the mispredict penalty (15 cycles here).')]),
+  P(C.conc1 + ' ' + C.conc2 + ' The direction of these results agrees with the papers: TAGE beats single-history predictors at equal storage and benefits from several tables with different history lengths.'),
+  P([I('Limitations. '), t('We used three SPEC integer traces of 20 million measured instructions and ran each setting once, so differences of a few percent should not be ranked. Our bimodal and gshare are size-adjustable versions written for this study; they train on every branch like TAGE and ChampSim\'s built-ins but hash the index differently, so their numbers differ from the built-in ones. Storage excludes the history registers, and power-of-two sizes leave the 3- and 6-table runs at ' + C.kb_uneq + ' KB. Our TAGE omits USE_ALT_ON_NA, multi-entry allocation, path history and the side predictors, and we ran no experiments on tag width, the update policy or zero-tag initialization, so what Section 2 says about tag width and the update policy comes from the papers. IPC depends on the mispredict penalty (15 cycles here).')]),
 
   H('References'),
   P('[1] A. Seznec and P. Michaud, "A case for (partially) tagged geometric history length branch prediction," J. Instruction-Level Parallelism, vol. 8, 2006.  [2] A. Seznec, "A new case for the TAGE branch predictor," Proc. MICRO, 2011.  [3] S. McFarling, "Combining branch predictors," DEC WRL TN-36, 1993.  [4] N. Gober et al., "The Championship Simulator: Architectural Simulation for Education and Competition," 2022.', { align: AlignmentType.LEFT }),
@@ -95,4 +94,4 @@ const body = [
 
 const doc = new Document({ styles: { default: { document: { run: { font: FONT, size: SZ } } } },
   sections: [{ properties: { page: { size: { width: 11906, height: 16838 }, margin: { top: 964, bottom: 964, left: 1021, right: 1021 } } }, children: body }] });
-Packer.toBuffer(doc).then(b => { fs.writeFileSync('../TAGE_report.docx', b); console.log('written ../TAGE_report.docx (' + C.mode + ' mode)'); });
+Packer.toBuffer(doc).then(b => { fs.writeFileSync('../TAGE_report.docx', b); console.log('written ../TAGE_report.docx'); });

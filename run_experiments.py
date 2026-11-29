@@ -2,11 +2,10 @@
 """Run the experiments: bimodal / gshare / TAGE on a set of traces, collecting IPC and branch MPKI.
 
   python3 run_experiments.py --champsim ~/ChampSim/bin --traces ~/traces \
-        --warmup 5000000 --sim 20000000 --exp E1,E2,E3 --jobs 6 --out results/results.csv
+        --warmup 5000000 --sim 20000000 --exp E1,E2,E3 --jobs 6 --out results/my_results.csv
 
-Experiments:  E0 = the original version's 8 TAGE variants (its TAGE rows must match original_version/results_p15.csv; the bimodal/gshare
-              rows of E0 use the current baselines and are not comparable) | E1 = equal-storage comparison, 4-64 KB |
-              E2 = number of tagged tables | E3 = longest / shortest history length.
+Experiments:  E1 = bimodal / gshare / TAGE at equal storage, 4-64 KB | E2 = number of tagged tables (16 KB) |
+              E3 = longest / shortest history length (4 tables, 16 KB).
 Binaries expected in --champsim: champsim_bimodalp, champsim_gsharep, champsim_tage (built by setup.sh).
 One process per run; results are appended to the CSV, so an interrupted sweep resumes where it stopped (rows already in the output
 file are skipped, so use a fresh --out file to rerun something). --predictors bimodal,gshare restricts a sweep to those predictors.
@@ -40,24 +39,10 @@ def size_tage(bits, nt, tag=TAG_DEFAULT, base_frac=1 / 8):
     used = (1 << lb) * 2 + nt * (1 << lt) * ebits
     return {'TAGE_NT': nt, 'TAGE_LOGBASE': lb, 'TAGE_LOGT': lt, 'TAGE_TAG': tag, 'TAGE_LENS': lens(geo(nt))}, used
 
-def tbits(e):  # storage of an explicit TAGE config
-    return (1 << e['TAGE_LOGBASE']) * 2 + e['TAGE_NT'] * (1 << e['TAGE_LOGT']) * (e['TAGE_TAG'] + CTR + UB)
-
-# the teammate's original configuration (4 tables 5,15,44,130; 1024 entries; 9-bit tags; 8192-entry base)
-ORIG = {'TAGE_NT': 4, 'TAGE_LOGBASE': 13, 'TAGE_LOGT': 10, 'TAGE_TAG': 9, 'TAGE_LENS': '5,15,44,130'}
-
 def build_jobs(exps, budgets_kb, main_kb):
     """The experiments that were run. main_kb (default 16) is the budget used for E2 and E3."""
     jobs = []  # (exp, predictor, budget_kb, label, env, bits)
     B = lambda kb: kb * 1024 * 8
-    if 'E0' in exps:        # check: the teammate's original 8 TAGE variants through this build (must match original_version/results_p15.csv)
-        V = {'t4_default': {}, 't2': {'TAGE_NT': 2, 'TAGE_LENS': '8,44'}, 't3': {'TAGE_NT': 3, 'TAGE_LENS': '5,20,80'},
-             't4_short': {'TAGE_LENS': '2,4,8,16'}, 't4_long': {'TAGE_LENS': '8,32,128,256'},
-             't4_small': {'TAGE_LOGT': 8}, 't4_big': {'TAGE_LOGT': 12}, 't4_huge': {'TAGE_LOGT': 14}}
-        e, b = size_bimodal(4 * 1024 * 8); jobs.append(('E0_replicate', 'bimodal', 4, 'bimodal', e, b))
-        e, b = size_gshare(4 * 1024 * 8);  jobs.append(('E0_replicate', 'gshare', 4, 'gshare', e, b))
-        for name, ov in V.items():
-            e = {**ORIG, **ov}; jobs.append(('E0_replicate', 'tage', 0, name, e, tbits(e)))
     if 'E1' in exps:        # bimodal, gshare, TAGE at equal storage
         for kb in budgets_kb:
             e, b = size_bimodal(B(kb)); jobs.append(('E1', 'bimodal', kb, 'bimodal', e, b))

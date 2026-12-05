@@ -3,53 +3,53 @@
  "e1_rows": [
   [
    "4 KB",
-   "12.20",
-   "11.74",
-   "8.11",
-   "1.235",
-   "1.257",
-   "1.340"
+   "16.21",
+   "10.63",
+   "7.78",
+   "1.083",
+   "1.237",
+   "1.325"
   ],
   [
    "8 KB",
-   "11.96",
-   "9.96",
-   "6.79",
-   "1.240",
-   "1.295",
-   "1.379"
+   "16.07",
+   "9.44",
+   "6.91",
+   "1.086",
+   "1.266",
+   "1.352"
   ],
   [
    "16 KB",
-   "11.95",
-   "8.73",
-   "5.87",
-   "1.238",
-   "1.326",
-   "1.410"
+   "16.06",
+   "8.67",
+   "6.32",
+   "1.085",
+   "1.286",
+   "1.373"
   ],
   [
    "32 KB",
-   "11.85",
-   "7.76",
-   "5.20",
-   "1.241",
-   "1.353",
-   "1.437"
+   "16.00",
+   "8.05",
+   "5.91",
+   "1.087",
+   "1.303",
+   "1.392"
   ],
   [
    "64 KB",
-   "11.85",
-   "7.08",
-   "4.74",
-   "1.241",
-   "1.374",
-   "1.458"
+   "16.00",
+   "7.58",
+   "5.61",
+   "1.087",
+   "1.318",
+   "1.407"
   ]
  ],
- "e1_lead": "TAGE has the lowest ChampSim overall branch MPKI and the highest IPC at every size on every trace (Table 1, Fig. 1; averages over the three traces).",
- "e1_detail": "TAGE has 34 to 42% fewer mispredictions than gshare on perlbench, 41 to 55% fewer on gcc and 26 to 32% fewer on gobmk. It also reaches a given accuracy with less storage: at 4 KB it beats gshare at 64 KB on perlbench (5.76 against 6.81 MPKI) and gcc (0.188 against 0.264 MPKI), and on gobmk (12.78 against 14.15 MPKI) 16 KB is enough. The gap to gshare grows with size on gobmk and shrinks on perlbench and gcc (gap = percent fewer mispredictions at 4 KB against 64 KB). Bimodal barely improves with size because it has no history. gcc is easy for every predictor (at most 0.69 MPKI), so its IPC hardly moves (2.17 to 2.25); gobmk shows the largest IPC gain, 1.288 for TAGE at 64 KB against 1.102 for gshare and 0.822 for bimodal.",
- "conc1": "At equal storage, our simplified TAGE gave a lower ChampSim overall branch MPKI and a higher IPC than bimodal and gshare on all three traces and at every size from 4 to 64 KB, and it matched or beat gshare's 64 KB accuracy with at least 16 times less storage on perlbench and gcc and about 4 times less storage on gobmk (4 KB was the smallest size tested).",
+ "e1_lead": "TAGE has the lowest ChampSim overall branch MPKI and the highest IPC at every size on every trace (Table 1, Fig. 1; averages over the five traces).",
+ "e1_detail": "TAGE has 34 to 42% fewer mispredictions than gshare on perlbench, 3 to 5% fewer on bzip2, 41 to 55% fewer on gcc, 26 to 32% fewer on gobmk and 47 to 51% fewer on astar. It also reaches a given accuracy with less storage: at 4 KB it beats gshare at 64 KB on perlbench (5.76 against 6.81 MPKI), bzip2 (11.48 against 11.78 MPKI), gcc (0.188 against 0.264 MPKI) and astar (3.10 against 4.89 MPKI), and on gobmk (12.78 against 14.15 MPKI) 16 KB is enough. The gap to gshare grows with size on gobmk, is roughly constant on bzip2 and astar and shrinks on perlbench and gcc (gap = percent fewer mispredictions at 4 KB against 64 KB). Bimodal barely improves with size because it has no history. gcc is easy for every predictor (at most 0.69 MPKI), so its IPC hardly moves (2.17 to 2.25); gobmk shows the largest IPC gain, 1.288 for TAGE at 64 KB against 1.102 for gshare and 0.822 for bimodal.",
+ "conc1": "At equal storage, our simplified TAGE gave a lower ChampSim overall branch MPKI and a higher IPC than bimodal and gshare on all five traces and at every size from 4 to 64 KB, and it matched or beat gshare's 64 KB accuracy with at least 16 times less storage on perlbench, bzip2, gcc and astar and about 4 times less storage on gobmk (4 KB was the smallest size tested).",
  "t2": {
   "perlbench": [
    "8.786",
@@ -66,6 +66,22 @@
    "4.685",
    "4.713",
    "4.897"
+  ],
+  "bzip2": [
+   "13.42",
+   "13.06",
+   "11.67",
+   "11.34",
+   "11.55",
+   "11.54",
+   "11.74",
+   "11.34",
+   "11.48",
+   "11.81",
+   "11.80",
+   "11.34",
+   "11.68",
+   "11.75"
   ],
   "gcc": [
    "0.456",
@@ -99,27 +115,43 @@
    "12.52",
    "14.50"
   ],
+  "astar": [
+   "17.230",
+   "9.563",
+   "2.946",
+   "2.661",
+   "2.503",
+   "4.448",
+   "2.877",
+   "2.661",
+   "2.657",
+   "2.944",
+   "2.829",
+   "2.661",
+   "2.482",
+   "2.403"
+  ],
   "avg": [
-   "9.54",
-   "7.71",
-   "6.53",
-   "5.87",
-   "5.95",
-   "6.25",
-   "5.70",
-   "5.87",
-   "6.23",
-   "6.58",
-   "6.14",
-   "5.87",
-   "5.80",
-   "6.52"
+   "11.86",
+   "9.15",
+   "6.84",
+   "6.32",
+   "6.38",
+   "6.95",
+   "6.34",
+   "6.32",
+   "6.56",
+   "6.90",
+   "6.61",
+   "6.32",
+   "6.31",
+   "6.74"
   ]
  },
  "kb_full": "16",
  "kb_uneq": "12.5",
- "p_e2": "At equal storage (16 KB) MPKI is lower with more tables on all three traces (1, 2 and 4 tables: average 9.54, 7.71 and 5.87; 19% fewer mispredictions from 1 to 2 tables and 24% from 2 to 4). The 1-table predictor has only a 5-branch history, so that first step mixes table count with history reach. The 3- and 6-table runs use 12.5 KB, so they are not equal-storage comparisons: 6 tables (12.5 KB, average 5.95) did not improve on 4 tables (16 KB, 5.87), and we cannot say whether more than 4 tables help at equal storage. Average IPC rose from 1.297 with 1 table to 1.350 with 2 and 1.410 with 4 (3 tables: 1.386; 6 tables: 1.407), following the MPKI trend.",
- "p_e3": "For history lengths (Fig. 2b, 2c) the default 5 to 130 is the best or within 1% of the best on perlbench and gcc, while gobmk does best with a longest length of 60 and a shortest length of 10. A longest length of 600 and a shortest length of 20 are worse than the default on all three traces. Relative to the default, a longest length of 20 changes MPKI by +26% on perlbench, +48% on gcc and -1% on gobmk. The best settings improve the average by only 1 to 3% over the default. Average IPC varied by only 2.4% across longest lengths (1.385 at 600, 1.418 at 60) and 1.8% across shortest lengths (1.388 at 20, 1.413 at 10), much less than MPKI (16% and 12%).",
- "conc2": "Adding tagged tables lowered MPKI at equal storage on all three traces (1, 2 and 4 tables at 16 KB); the 6-table run (12.5 KB) did not improve on 4 tables (16 KB), and since their storage differs it does not show whether more tables help at equal storage. The default geometric series 5 to 130 was a robust choice, but the best lengths depend on the program (gobmk preferred shorter ones).",
+ "p_e2": "At equal storage (16 KB) MPKI is lower with more tables on all five traces (1, 2 and 4 tables: average 11.86, 9.15 and 6.32; 23% fewer mispredictions from 1 to 2 tables and 31% from 2 to 4). The 1-table predictor has only a 5-branch history, so that first step mixes table count with history reach. The 3- and 6-table runs use 12.5 KB, so they are not equal-storage comparisons: 6 tables (12.5 KB, average 6.38) did not improve on 4 tables (16 KB, 6.32), and we cannot say whether more than 4 tables help at equal storage. Average IPC rose from 1.177 with 1 table to 1.261 with 2 and 1.373 with 4 (3 tables: 1.354; 6 tables: 1.374), following the MPKI trend.",
+ "p_e3": "For history lengths (Fig. 2b, 2c) the default 5 to 130 is the best or within 1% of the best on perlbench, bzip2 and gcc, while gobmk does best with a longest length of 60 and a shortest length of 10 and astar does best with a longest length of 300 and a shortest length of 20. A longest length of 600 and a shortest length of 20 are both worse than the default on perlbench, bzip2, gcc and gobmk. Relative to the default, a longest length of 20 changes MPKI by +26% on perlbench, +2% on bzip2, +48% on gcc, -1% on gobmk and +67% on astar. The best settings improve the average by only 0.0 to 0.2% over the default. Average IPC varied by only 2.3% across longest lengths (1.342 at 20, 1.373 at 130) and 1.0% across shortest lengths (1.363 at 20, 1.377 at 10), much less than MPKI (10% and 7%).",
+ "conc2": "Adding tagged tables lowered MPKI at equal storage on all five traces (1, 2 and 4 tables at 16 KB); the 6-table run (12.5 KB) did not improve on 4 tables (16 KB), and since their storage differs it does not show whether more tables help at equal storage. The default geometric series 5 to 130 was a robust choice, but the best lengths depend on the program (gobmk and astar preferred other ones).",
  "cap_t2": "Table 2. ChampSim overall branch MPKI per trace (16 KB; default is 4 tables, lengths 5 to 130). Runs with 3 and 6 tables use 12.5 KB; the others use 16 KB."
 }

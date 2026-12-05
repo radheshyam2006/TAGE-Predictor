@@ -16,6 +16,8 @@ tage::tage(O3_CPU* cpu) : champsim::modules::branch_predictor(cpu)
   TAGEBITS = env_int("TAGE_TAG", TAGEBITS);
   LOGBASE = env_int("TAGE_LOGBASE", LOGBASE);
   uperiod_log = env_int("TAGE_UPERIOD", uperiod_log);
+  use_alt_on_na = env_int("TAGE_USEALT", 0);
+  no_u = env_int("TAGE_NOU", 0);
 
   HL = {TAGE_HL};
   if (const char* s = std::getenv("TAGE_LENS")) {
@@ -67,8 +69,16 @@ bool tage::predict_branch(champsim::address ip)
     }
   }
   altpred = alt >= 0 ? T[static_cast<std::size_t>(alt)][idx[static_cast<std::size_t>(alt)]].ctr >= 0 : base_pred;
-  pred = provider >= 0 ? T[static_cast<std::size_t>(provider)][idx[static_cast<std::size_t>(provider)]].ctr >= 0 : base_pred;
+  provpred = provider >= 0 ? T[static_cast<std::size_t>(provider)][idx[static_cast<std::size_t>(provider)]].ctr >= 0 : base_pred;
+  pred = provpred;
+  if (use_alt_on_na && provider >= 0 && provnew() && use_alt_ctr >= 8) pred = altpred; // USE_ALT_ON_NA
   return pred;
+}
+
+bool tage::provnew() const
+{
+  const auto& e = T[static_cast<std::size_t>(provider)][idx[static_cast<std::size_t>(provider)]];
+  return e.u == 0 && (e.ctr == 0 || e.ctr == -1); // freshly allocated: weak counter, never useful
 }
 
 void tage::last_branch_result(champsim::address ip, champsim::address, bool taken, uint8_t)
@@ -86,15 +96,15 @@ void tage::last_branch_result(champsim::address ip, champsim::address, bool take
     bool done = false;
     for (int i = start; i < NT && !done; i++) {
       auto k = static_cast<std::size_t>(i);
-      if (T[k][idx[k]].u == 0) {
+      if (no_u || T[k][idx[k]].u == 0) {
         T[k][idx[k]] = entry{tg[k], static_cast<int8_t>(taken ? 0 : -1), 0};
         done = true;
       }
     }
-    if (!done) { // no free slot: decay the useful counters of the candidates
+    if (!done && !no_u) { // no free slot: decay the useful counters of the candidates
       ++n_alloc_fail;
       for (int i = start; i < NT; i++) { auto k = static_cast<std::size_t>(i); T[k][idx[k]].u--; }
-    } else {
+    } else if (done) {
       ++n_alloc_ok;
     }
   }
@@ -102,8 +112,12 @@ void tage::last_branch_result(champsim::address ip, champsim::address, bool take
   // update provider counter (or base counter if no table matched) and the provider's u
   if (provider >= 0) {
     auto& e = T[static_cast<std::size_t>(provider)][idx[static_cast<std::size_t>(provider)]];
-    if (pred != altpred) {
-      if (pred == taken) { if (e.u < 3) e.u++; }
+    if (use_alt_on_na && provnew() && provpred != altpred) { // learn whether the alternate beats a new entry
+      if (altpred == taken) { if (use_alt_ctr < 15) use_alt_ctr++; }
+      else if (use_alt_ctr > 0) use_alt_ctr--;
+    }
+    if (!no_u && provpred != altpred) {
+      if (provpred == taken) { if (e.u < 3) e.u++; }
       else if (e.u > 0) e.u--;
     }
     if (taken) { if (e.ctr < 3) e.ctr++; }

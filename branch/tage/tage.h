@@ -4,7 +4,9 @@
 // Defaults come from the -D macros below. Each parameter can also be set at run time with an environment
 // variable, so ONE binary runs every experiment:
 //   TAGE_NT (tables)  TAGE_LENS (e.g. 5,15,44,130)  TAGE_LOGT (log2 entries/table)  TAGE_TAG (tag bits)
-//   TAGE_LOGBASE (log2 base entries)  TAGE_UPERIOD (log2 of the u-aging period, 0 = off)  TAGE_STATS_FILE
+//   TAGE_LOGBASE (log2 base entries)  TAGE_UPERIOD (log2 of the u-aging period, 0 = off)
+//   TAGE_USEALT (1 = USE_ALT_ON_NA: use the alternate prediction while the provider entry is new; default 0)
+//   TAGE_NOU (1 = ablation: ignore useful counters, always overwrite the first longer table; default 0)  TAGE_STATS_FILE
 // With no variables set, behaviour is identical to the original version (checked, see README).
 #include <cstdint>
 #include <string>
@@ -54,6 +56,9 @@ struct tage : champsim::modules::branch_predictor {
   int NT = TAGE_NT, LOGSZ = TAGE_LOGSZ, TAGEBITS = TAGE_TAGBITS, LOGBASE = TAGE_LOGBASE;
   int uperiod_log = 18; // all u counters are halved every 2^18 updates (original: 256K)
   std::vector<int> HL;
+  int use_alt_on_na = 0, no_u = 0;
+  int8_t use_alt_ctr = 8;                      // 4-bit counter 0..15, >=8 -> trust the alternate for a new provider entry
+  bool provpred = false;
 
   std::vector<uint8_t> base;                  // 2-bit counters
   std::vector<std::vector<entry>> T;          // tagged tables
@@ -73,6 +78,7 @@ struct tage : champsim::modules::branch_predictor {
   tage(O3_CPU* cpu);
   ~tage();
   uint64_t storage_bits() const;
+  bool provnew() const;
   bool predict_branch(champsim::address ip);
   void last_branch_result(champsim::address ip, champsim::address branch_target, bool taken, uint8_t branch_type);
 };

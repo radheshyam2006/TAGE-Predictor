@@ -15,14 +15,16 @@ from matplotlib.ticker import NullLocator
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CSV = os.path.join(ROOT, 'results', 'results.csv'); OUT = os.path.dirname(os.path.abspath(__file__))
 METRIC = 'ChampSim overall branch MPKI'
-TR = ['perlbench', 'gcc', 'gobmk']; KB = [4, 8, 16, 32, 64]
+KB = [4, 8, 16, 32, 64]
 d = pd.read_csv(CSV, keep_default_na=False)
 d['trace'] = d.trace.str.split('-').str[0].str.replace(r'^\d+\.', '', regex=True)
+TR = [t for t in ['perlbench', 'bzip2', 'gcc', 'gobmk', 'astar'] if t in set(d.trace)]; d = d[d.trace.isin(TR)]   # traces with every experiment
+NW = {1: 'one', 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven'}[len(TR)]; NC = 5 * len(TR)
 for c in ('mpki', 'ipc', 'storage_bits'): d[c] = pd.to_numeric(d[c])
 d['budget_kb'] = pd.to_numeric(d.budget_kb)
 
 e1 = d[d.exp == 'E1']; base = e1[e1.predictor.isin(['bimodal', 'gshare'])]
-assert len(base) == 30, 'E1 needs the 30 bimodal/gshare rows (2 predictors x 5 sizes x 3 traces)'
+assert len(base) == 10 * len(TR), 'E1 needs 2 predictors x 5 sizes x every trace'
 def m(exp, pred, tr, kb=None, label=None, col='mpki'):
     q = d[(d.exp == exp) & (d.predictor == pred) & (d.trace == tr)]
     if kb is not None: q = q[q.budget_kb == kb]
@@ -49,19 +51,19 @@ gm = {t: {k: m('E1', 'gshare', t, k) for k in KB} for t in TR}; bm_ = {t: {k: m(
 gi_ = {t: {k: m('E1', 'gshare', t, k, col='ipc') for k in KB} for t in TR}; bi_ = {t: {k: m('E1', 'bimodal', t, k, col='ipc') for k in KB} for t in TR}
 pts = [(t, k) for t in TR for k in KB]
 best_m = [(t, k) for t, k in pts if tm[t][k] < min(gm[t][k], bm_[t][k])]; best_i = [(t, k) for t, k in pts if ti[t][k] > max(gi_[t][k], bi_[t][k])]
-if len(best_m) == 15 and len(best_i) == 15:
-    C['e1_lead'] = f'TAGE has the lowest {METRIC} and the highest IPC at every size on every trace (Table 1, Fig. 1; averages over the three traces).'
+if len(best_m) == NC and len(best_i) == NC:
+    C['e1_lead'] = f'TAGE has the lowest {METRIC} and the highest IPC at every size on every trace (Table 1, Fig. 1; averages over the {NW} traces).'
 else:
     miss = [f'{t} {k} KB' for t, k in pts if (t, k) not in best_m]; missi = [f'{t} {k} KB' for t, k in pts if (t, k) not in best_i]
-    C['e1_lead'] = (f'TAGE has the lowest {METRIC} in {len(best_m)} of 15 trace/size cases (exceptions: {", ".join(miss) or "none"}) and the highest IPC in '
-                    f'{len(best_i)} of 15 (exceptions: {", ".join(missi) or "none"}) (Table 1, Fig. 1; averages over the three traces).')
+    C['e1_lead'] = (f'TAGE has the lowest {METRIC} in {len(best_m)} of {NC} trace/size cases (exceptions: {", ".join(miss) or "none"}) and the highest IPC in '
+                    f'{len(best_i)} of {NC} (exceptions: {", ".join(missi) or "none"}) (Table 1, Fig. 1; averages over the {NW} traces).')
 red = {t: [100 * (1 - tm[t][k] / gm[t][k]) for k in KB] for t in TR}
 def rng(v):
     lo, hi = min(v), max(v)
     if lo >= 0: return f'{lo:.0f} to {hi:.0f}% fewer' if round(lo) != round(hi) else f'{lo:.0f}% fewer'
     if hi <= 0: return f'{-hi:.0f} to {-lo:.0f}% more'
     return f'between {-lo:.0f}% more and {hi:.0f}% fewer'
-s = f'TAGE has {rng(red["perlbench"])} mispredictions than gshare on perlbench, {rng(red["gcc"])} on gcc and {rng(red["gobmk"])} on gobmk. '
+s = 'TAGE has ' + join([f'{rng(red[t])} mispredictions than gshare on {t}' if i == 0 else f'{rng(red[t])} on {t}' for i, t in enumerate(TR)]) + '. '
 need = {}
 for t in TR:
     ok = [k for k in KB if tm[t][k] <= gm[t][64]]; need[t] = ok[0] if ok else None
@@ -97,9 +99,9 @@ for r, ts in sorted(gr.items(), key=lambda x: -(x[0] or 0)):
     if not r: rp.append(f'no storage saving on {join(ts)}')
     elif need[ts[0]] == KB[0]: rp.append(f'at least {r} times less storage on {join(ts)}')
     else: rp.append(f'about {r} times less storage on {join(ts)}')
-allw = len(best_m) == 15 and len(best_i) == 15
-C['conc1'] = (f'At equal storage, our simplified TAGE gave a lower {METRIC} and a higher IPC than bimodal and gshare on all three traces and at every size from 4 to 64 KB, ' if allw
-              else f'At equal storage, our simplified TAGE had the lowest {METRIC} in {len(best_m)} of 15 trace/size cases and the highest IPC in {len(best_i)} of 15, ') + \
+allw = len(best_m) == NC and len(best_i) == NC
+C['conc1'] = (f'At equal storage, our simplified TAGE gave a lower {METRIC} and a higher IPC than bimodal and gshare on all {NW} traces and at every size from 4 to 64 KB, ' if allw
+              else f'At equal storage, our simplified TAGE had the lowest {METRIC} in {len(best_m)} of {NC} trace/size cases and the highest IPC in {len(best_i)} of {NC}, ') + \
              f'and it matched or beat gshare\'s 64 KB accuracy with {join(rp)}' + (f' ({KB[0]} KB was the smallest size tested).' if floor_hit else '.')
 
 # ------------------------------------------------------------------ E2 / E3 (TAGE only; unaffected by the baseline change)
@@ -108,7 +110,7 @@ def tv(exp, label, t, col='mpki'):
     if exp == 'E3b_minh' and label == 'minh=5': exp, label = 'E2', 'nt=4'
     if exp == 'E3a_maxh' and label == 'maxh=130': exp, label = 'E2', 'nt=4'
     return m(exp, 'tage', t, label=label, col=col)
-fm = {'perlbench': '{:.3f}', 'gcc': '{:.3f}', 'gobmk': '{:.2f}', 'avg': '{:.2f}'}
+fm = {**{t: ('{:.3f}' if tv('E2', 'nt=4', t) < 10 else '{:.2f}') for t in TR}, 'avg': '{:.2f}'}
 C['t2'] = {k: [fm[k].format(avg(lambda t: tv(e, l, t)) if k == 'avg' else tv(e, l, k)) for e, l in order] for k in fm}
 def ma(exp, label): return avg(lambda t: tv(exp, label, t))
 def ia(exp, label): return avg(lambda t: tv(exp, label, t, 'ipc'))
@@ -117,7 +119,7 @@ full = bits[4]; eq = [n for n in [1, 2, 3, 4, 6] if abs(bits[n] - full) < 1e-9];
 assert eq == [1, 2, 4] and uneq == [3, 6], (eq, uneq, bits)
 mono = all(tv('E2', 'nt=1', t) > tv('E2', 'nt=2', t) > tv('E2', 'nt=4', t) for t in TR)
 C['kb_full'] = f'{full:.0f}'; C['kb_uneq'] = f'{bits[3]:.1f}'; assert abs(bits[3] - bits[6]) < 1e-9
-s = (f'At equal storage ({full:.0f} KB) MPKI is lower with more tables on {"all three traces" if mono else "some traces only"} (1, 2 and 4 tables: average {ma("E2","nt=1"):.2f}, {ma("E2","nt=2"):.2f} and {ma("E2","nt=4"):.2f}; '
+s = (f'At equal storage ({full:.0f} KB) MPKI is lower with more tables on {f"all {NW} traces" if mono else "some traces only"} (1, 2 and 4 tables: average {ma("E2","nt=1"):.2f}, {ma("E2","nt=2"):.2f} and {ma("E2","nt=4"):.2f}; '
      f'{100*(1-ma("E2","nt=2")/ma("E2","nt=1")):.0f}% fewer mispredictions from 1 to 2 tables and {100*(1-ma("E2","nt=4")/ma("E2","nt=2")):.0f}% from 2 to 4). The 1-table predictor has only a 5-branch history, so that first step mixes table count with history reach. '
      f'The 3- and 6-table runs use {bits[3]:.1f} KB, so they are not equal-storage comparisons: 6 tables ({bits[6]:.1f} KB, average {ma("E2","nt=6"):.2f}) did not improve on 4 tables ({full:.0f} KB, {ma("E2","nt=4"):.2f}), and we cannot say whether more than 4 tables help at equal storage. '
      f'Average IPC rose from {ia("E2","nt=1"):.3f} with 1 table to {ia("E2","nt=2"):.3f} with 2 and {ia("E2","nt=4"):.3f} with 4 (3 tables: {ia("E2","nt=3"):.3f}; 6 tables: {ia("E2","nt=6"):.3f}), following the MPKI trend.')
@@ -130,11 +132,11 @@ s = f'For history lengths (Fig. 2b, 2c) the default 5 to 130 is the best or with
 if oth: s += ', while ' + join([f'{t} does best with a longest length of {best("E3a_maxh", mx, "maxh", t)} and a shortest length of {best("E3b_minh", mn, "minh", t)}' for t in oth])
 s += '. '
 w = [t for t in TR if tv('E3a_maxh', 'maxh=600', t) > tv('E2', 'nt=4', t) and tv('E3b_minh', 'minh=20', t) > tv('E2', 'nt=4', t)]
-s += ('A longest length of 600 and a shortest length of 20 are worse than the default on all three traces. ' if len(w) == 3 else f'A longest length of 600 and a shortest length of 20 are both worse than the default on {join(w)}. ')
+s += (f'A longest length of 600 and a shortest length of 20 are worse than the default on all {NW} traces. ' if len(w) == len(TR) else f'A longest length of 600 and a shortest length of 20 are both worse than the default on {join(w)}. ')
 ch = {t: 100 * (tv('E3a_maxh', 'maxh=20', t) / tv('E2', 'nt=4', t) - 1) for t in TR}
 s += 'Relative to the default, a longest length of 20 changes MPKI by ' + join([f'{ch[t]:+.0f}% on {t}' for t in TR]) + '. '
 pb = [100 * (1 - min(ma('E3a_maxh', f'maxh={v}') for v in mx) / ma('E2', 'nt=4')), 100 * (1 - min(ma('E3b_minh', f'minh={v}') for v in mn) / ma('E2', 'nt=4'))]
-s += f'The best settings improve the average by only {min(pb):.0f} to {max(pb):.0f}% over the default. '
+s += f'The best settings improve the average by only {min(pb):.1f} to {max(pb):.1f}% over the default. '
 ipx = {v: ia('E3a_maxh', f'maxh={v}') for v in mx}; ipn = {v: ia('E3b_minh', f'minh={v}') for v in mn}
 rx = 100 * (max(ipx.values()) / min(ipx.values()) - 1); rn = 100 * (max(ipn.values()) / min(ipn.values()) - 1)
 mrx = 100 * (max(ma('E3a_maxh', f'maxh={v}') for v in mx) / min(ma('E3a_maxh', f'maxh={v}') for v in mx) - 1); mrn = 100 * (max(ma('E3b_minh', f'minh={v}') for v in mn) / min(ma('E3b_minh', f'minh={v}') for v in mn) - 1)
@@ -142,14 +144,14 @@ bx = max(ipx, key=ipx.get); bn = max(ipn, key=ipn.get); lx = min(ipx, key=ipx.ge
 s += (f'Average IPC varied by only {rx:.1f}% across longest lengths ({ipx[lx]:.3f} at {lx}, {ipx[bx]:.3f} at {bx}) and {rn:.1f}% across shortest lengths ({ipn[ln]:.3f} at {ln}, {ipn[bn]:.3f} at {bn}), '
       f'much less than MPKI ({mrx:.0f}% and {mrn:.0f}%).')
 C['p_e3'] = s
-C['conc2'] = (f'Adding tagged tables lowered MPKI at equal storage on all three traces (1, 2 and 4 tables at {full:.0f} KB); the 6-table run ({bits[6]:.1f} KB) did not improve on 4 tables ({full:.0f} KB), and since their storage differs it does not show whether more tables help at equal storage. '
-              'The default geometric series 5 to 130 was a robust choice, but the best lengths depend on the program (gobmk preferred shorter ones).')
+C['conc2'] = (f'Adding tagged tables lowered MPKI at equal storage on {"all " + NW + " traces" if mono else "most traces"} (1, 2 and 4 tables at {full:.0f} KB); the 6-table run ({bits[6]:.1f} KB) did not improve on 4 tables ({full:.0f} KB), and since their storage differs it does not show whether more tables help at equal storage. '
+              'The default geometric series 5 to 130 was a robust choice' + (f', but the best lengths depend on the program ({join(oth)} preferred other ones).' if oth else '.'))
 C['cap_t2'] = f'Table 2. {METRIC} per trace (16 KB; default is 4 tables, lengths 5 to 130). Runs with 3 and 6 tables use {bits[3]:.1f} KB; the others use {full:.0f} KB.'
 
 # ------------------------------------------------------------------ figures
 plt.rcParams.update({'font.size': 8, 'axes.titlesize': 9})
 COL = {'bimodal': 'tab:gray', 'gshare': 'tab:blue', 'tage': 'tab:red'}
-fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.4))
+fig, ax = plt.subplots(1, len(TR), figsize=(2.4 * len(TR), 2.4))
 for j, t in enumerate(TR):
     for p, lab in [('bimodal', 'bimodal'), ('gshare', 'gshare'), ('tage', 'TAGE (4 tables)')]:
         g = e1[(e1.trace == t) & (e1.predictor == p)].sort_values('budget_kb'); ax[j].plot(g.budget_kb, g.mpki, 'o-', ms=3, color=COL[p], label=lab)
@@ -157,7 +159,7 @@ for j, t in enumerate(TR):
 ax[0].set_ylabel(METRIC)
 h, l = ax[0].get_legend_handles_labels(); fig.legend(h, l, loc='upper center', ncol=3, fontsize=7.5, frameon=False, bbox_to_anchor=(0.5, 1.0))
 plt.tight_layout(rect=(0, 0, 1, 0.92)); plt.savefig(os.path.join(OUT, 'fig1.png'), dpi=200); plt.close()
-fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.4)); CC = {'perlbench': 'tab:green', 'gcc': 'tab:orange', 'gobmk': 'tab:purple'}
+fig, ax = plt.subplots(1, 3, figsize=(7.2, 2.4)); CC = {'perlbench': 'tab:green', 'bzip2': 'tab:brown', 'gcc': 'tab:orange', 'gobmk': 'tab:purple', 'astar': 'tab:cyan'}
 panels = [('E2', [f'nt={n}' for n in [1, 2, 3, 4, 6]], [1, 2, 3, 4, 6], 'Number of tagged tables', '(a)', False),
           ('E3a_maxh', [f'maxh={v}' for v in mx], mx, 'Longest history length', '(b)', True), ('E3b_minh', [f'minh={v}' for v in mn], mn, 'Shortest history length', '(c)', True)]
 for k, (exp, labels, xs, xl, tag, logx) in enumerate(panels):
@@ -174,7 +176,7 @@ json.dump(C, open(os.path.join(OUT, 'claims.json'), 'w'), indent=1)
 # ------------------------------------------------------------------ README results block
 def md(header, body): return '| ' + ' | '.join(header) + ' |\n|' + '---|' * len(header) + '\n' + '\n'.join('| ' + ' | '.join(r) + ' |' for r in body) + '\n'
 blk = f'Setup: 5M warmup + 20M measured instructions per run, mispredict penalty 15 cycles, each setting run once. Metric: **{METRIC}** (mispredictions of all branch types per 1000 instructions, as printed by ChampSim). Storage counts only the predictor tables (counters, tags, `u`).\n\n'
-blk += '### E1: equal storage (average over the three traces)\n\n' + md(['Storage', 'bimodal MPKI', 'gshare MPKI', 'TAGE MPKI', 'bimodal IPC', 'gshare IPC', 'TAGE IPC'], rows) + '\n'
+blk += f'### E1: equal storage (average over the {NW} traces)\n\n' + md(['Storage', 'bimodal MPKI', 'gshare MPKI', 'TAGE MPKI', 'bimodal IPC', 'gshare IPC', 'TAGE IPC'], rows) + '\n'
 pt = []
 for t in TR:
     for k in KB:

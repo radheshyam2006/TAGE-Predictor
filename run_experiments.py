@@ -5,7 +5,8 @@
         --warmup 5000000 --sim 20000000 --exp E1,E2,E3 --jobs 6 --out results/my_results.csv
 
 Experiments:  E1 = bimodal / gshare / TAGE at equal storage, 4-64 KB | E2 = number of tagged tables (16 KB) |
-              E3 = longest / shortest history length (4 tables, 16 KB).
+              E3 = longest / shortest history length, linear spacing (4 tables, 16 KB) |
+              E4 = tag width 4-13 bits | E5 = policy ablations: USE_ALT_ON_NA on, useful counters off, aging off.
 Binaries expected in --champsim: champsim_bimodalp, champsim_gsharep, champsim_tage (built by setup.sh).
 One process per run; results are appended to the CSV, so an interrupted sweep resumes where it stopped (rows already in the output
 file are skipped, so use a fresh --out file to rerun something). --predictors bimodal,gshare restricts a sweep to those predictors.
@@ -49,7 +50,7 @@ def build_jobs(exps, budgets_kb, main_kb):
             e, b = size_gshare(B(kb));  jobs.append(('E1', 'gshare', kb, 'gshare', e, b))
             e, b = size_tage(B(kb), 4); jobs.append(('E1', 'tage', kb, 'tage_nt4', e, b))
     if 'E2' in exps:        # number of tagged tables, same total storage
-        for nt in [1, 2, 3, 4, 6]:
+        for nt in [1, 2, 3, 4, 6, 8]:
             e, b = size_tage(B(main_kb), nt); jobs.append(('E2', 'tage', main_kb, f'nt={nt}', e, b))
     if 'E3' in exps:        # history lengths: longest (shortest = 5) and shortest (longest = 130), 4 tables
         base, b = size_tage(B(main_kb), 4)
@@ -57,6 +58,18 @@ def build_jobs(exps, budgets_kb, main_kb):
             jobs.append(('E3a_maxh', 'tage', main_kb, f'maxh={mx}', {**base, 'TAGE_LENS': lens(geo(4, 5, mx))}, b))
         for mn in [2, 10, 20]:
             jobs.append(('E3b_minh', 'tage', main_kb, f'minh={mn}', {**base, 'TAGE_LENS': lens(geo(4, mn, 130))}, b))
+    if 'E3' in exps:        # linear vs geometric spacing over the same range (5..130), 4 tables
+        base, b = size_tage(B(main_kb), 4)
+        jobs.append(('E3c_linear', 'tage', main_kb, 'linear 5,47,88,130', {**base, 'TAGE_LENS': '5,47,88,130'}, b))
+    if 'E4' in exps:        # tag width, table sizes fixed (so storage changes with the tag)
+        base, b0 = size_tage(B(main_kb), 4)
+        ent = (1 << int(base['TAGE_LOGT'])) * 4
+        for tg in [4, 6, 8, 9, 11, 13]:
+            jobs.append(('E4_tag', 'tage', main_kb, f'tag={tg}', {**base, 'TAGE_TAG': tg}, b0 + ent * (tg - TAG_DEFAULT)))
+    if 'E5' in exps:        # allocation / update policy ablations (4 tables, 16 KB)
+        base, b = size_tage(B(main_kb), 4)
+        for lab, extra in [('default', {}), ('use_alt_on_na', {'TAGE_USEALT': 1}), ('no_useful_counters', {'TAGE_NOU': 1}), ('no_aging', {'TAGE_UPERIOD': 0})]:
+            jobs.append(('E5_policy', 'tage', main_kb, lab, {**base, **extra}, b))
     return jobs
 
 def run_one(binpath, trace, env_extra, warm, sim):
